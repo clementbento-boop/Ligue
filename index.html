@@ -445,10 +445,9 @@ let tab='accueil';
 function render(){renderVilles();RENDER[tab]()}
 function show(){
   const h=location.hash.slice(1); tab=TABS[h]?h:'accueil';
-  $('#nav').innerHTML=Object.entries(TABS).map(([k,l])=>`<a href="#${k}" ${k===tab?'aria-current="page"':''}>${l}</a>`).join('');
+  $('#nav').innerHTML='<a href="#accueil">← Accueil</a>';
   $$('section').forEach(s=>s.hidden=s.id!==tab);
   $('#nav').hidden=tab==='accueil'; scrollTo(0,0);
-  $('#nav [aria-current]').scrollIntoView({block:'nearest',inline:'nearest'});
   render();
 }
 
