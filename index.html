@@ -73,13 +73,23 @@ button.small{font-size:.85rem;padding:4px 10px}
 #chart text{fill:var(--mute);font-size:12px}
 #tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:4px 9px;font-size:.85rem;white-space:nowrap;transform:translate(-50%,-130%)}
 #prediction{font-size:1.1rem;margin:12px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;gap:4px;min-height:112px;justify-content:space-between;text-decoration:none;color:var(--ink);overflow-wrap:anywhere}
+.tile:hover{border-color:var(--accent)}
+.tile strong{font:600 1.2rem/1.2 "Bricolage Grotesque",sans-serif}
+.tile span{color:var(--mute);font-size:.9rem}
 </style>
 
 <div class="wrap">
 <header><h1>Mon carnet</h1><div id="status" role="status">Chargement de tes données…</div></header>
 <nav id="nav"></nav>
 
-<section id="sport">
+<section id="accueil">
+  <h2>Que veux-tu ouvrir ?</h2>
+  <div class="tiles" id="tiles"></div>
+</section>
+
+<section id="sport" hidden>
   <h2>Sport du jour</h2>
   <form class="card" id="f-sport">
     <label>Date<input type="date" id="sp-date" required></label>
@@ -141,7 +151,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const day=s=>Date.parse(s+'T00:00:00Z')/864e5;
 const fr=(s,o={day:'numeric',month:'short',year:'numeric'})=>new Date(s+'T12:00:00').toLocaleDateString('fr-FR',o);
 const nf=(n,d=0)=>n.toLocaleString('fr-FR',{maximumFractionDigits:d});
-const TABS={sport:'Sport',guide:'Guide',lecture:'Lecture',candy:'Candy Crush',stades:'Stades',maillots:'Maillots',films:'Films',essayer:'À essayer'};
+const TABS={accueil:'Accueil',sport:'Sport',guide:'Guide',lecture:'Lecture',candy:'Candy Crush',stades:'Stades',maillots:'Maillots',films:'Films',essayer:'À essayer'};
 const CATS=['Petit-déjeuner','Brunch','Midi','Goûter','Apéro / Cocktail','Soir','Bar','Hôtel'];
 const DAILY=['sport','candy'];
 const COLS=[...DAILY,'resto','activites','livres','stades','maillots','films','essayer'];
@@ -415,13 +425,29 @@ function drawChart(all,proj){
   svg.onpointerleave=()=>tip.hidden=true;
 }
 
-const RENDER={sport:renderSport,guide:renderGuide,lecture:renderLivres,candy:renderCandy,stades:renderStades,maillots:renderMaillots,films:renderFilms,essayer:renderEssayer};
-let tab='sport';
+const plur=(n,un,des)=>`${nf(n)} ${n>1?des:un}`;
+function renderAccueil(){
+  const n=c=>items(c).length, last=days('candy').pop();
+  const info={
+    sport:['Sport',plur(days('sport').filter(e=>e[1].gym).length,'séance','séances')],
+    guide:['Guide touristique',plur(n('resto')+n('activites'),'adresse','adresses')],
+    lecture:['Lecture',plur(n('livres'),'livre','livres')],
+    candy:['Candy Crush',last?'Niveau '+nf(last[1]):'Aucun niveau saisi'],
+    stades:['Stades de foot',plur(n('stades'),'visite','visites')],
+    maillots:['Maillots de foot',plur(n('maillots'),'maillot','maillots')],
+    films:['Films à voir',plur(items('films').filter(v=>!v.vu).length,'film à voir','films à voir')],
+    essayer:['Restos à essayer',plur(n('essayer'),'resto','restos')]
+  };
+  $('#tiles').innerHTML=Object.entries(info).map(([k,[t,d]])=>`<a class="card tile" href="#${k}"><strong>${t}</strong><span>${COLS.every(c=>ready[c])?d:'…'}</span></a>`).join('');
+}
+const RENDER={accueil:renderAccueil,sport:renderSport,guide:renderGuide,lecture:renderLivres,candy:renderCandy,stades:renderStades,maillots:renderMaillots,films:renderFilms,essayer:renderEssayer};
+let tab='accueil';
 function render(){renderVilles();RENDER[tab]()}
 function show(){
-  const h=location.hash.slice(1); tab=TABS[h]?h:'sport';
+  const h=location.hash.slice(1); tab=TABS[h]?h:'accueil';
   $('#nav').innerHTML=Object.entries(TABS).map(([k,l])=>`<a href="#${k}" ${k===tab?'aria-current="page"':''}>${l}</a>`).join('');
   $$('section').forEach(s=>s.hidden=s.id!==tab);
+  $('#nav').hidden=tab==='accueil'; scrollTo(0,0);
   $('#nav [aria-current]').scrollIntoView({block:'nearest',inline:'nearest'});
   render();
 }
