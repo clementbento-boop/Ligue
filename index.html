@@ -80,6 +80,34 @@ button.small{font-size:.85rem;padding:4px 10px}
 .tile span{color:var(--mute);font-size:.9rem}
 </style>
 
+<style>
+#shelf{background:#4a3020;border:10px solid #8a5a35;border-radius:8px;box-shadow:inset 0 0 30px rgba(0,0,0,.6),0 8px 18px rgba(0,0,0,.25)}
+.shelfrow{display:flex;align-items:flex-end;gap:2px;height:178px;padding:0 14px;perspective:700px;perspective-origin:50% -30px}
+.plank{height:18px;background:linear-gradient(#c08a57 0 9px,#8a5a35 9px);box-shadow:0 6px 8px rgba(0,0,0,.45);position:relative}
+.bk{--d:34px;position:relative;flex:none;width:var(--w);height:var(--h);padding:0;border:0;border-radius:0;background:none;transform-style:preserve-3d;color:#fff;transition:transform .2s}
+.bk .face,.bk .top,.bk .side{position:absolute;background:var(--c)}
+.bk .face{inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:.75rem;font-weight:600;line-height:1.1;box-shadow:inset 3px 0 5px rgba(255,255,255,.18),inset -4px 0 6px rgba(0,0,0,.35)}
+.bk .face span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk .top{top:0;left:0;width:100%;height:var(--d);transform-origin:top;transform:rotateX(-90deg);background:linear-gradient(90deg,var(--c) 0 3px,#efe6d2 3px calc(100% - 3px),var(--c) calc(100% - 3px))}
+.bk .side{top:0;left:100%;width:var(--d);height:100%;transform-origin:left;transform:rotateY(90deg);filter:brightness(.6)}
+#shelf .face span{writing-mode:vertical-rl;text-orientation:sideways;transform:rotate(180deg);max-height:calc(100% - 16px)}
+#shelf .bk:hover,#shelf .bk[aria-pressed=true]{transform:translateZ(22px)}
+#table{display:flex;flex-direction:column;align-items:center}
+.piles{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:12px 30px;min-height:70px;padding:34px 26px 0 8px;position:relative;z-index:1;margin-bottom:-8px}
+.pile{display:flex;flex-direction:column-reverse;align-items:center;perspective:700px;perspective-origin:85% -120px}
+#table .bk{--d:44px}
+#table .face{padding:0 8px;box-shadow:inset 0 3px 4px rgba(255,255,255,.18),inset 0 -4px 5px rgba(0,0,0,.35)}
+#table .face span{max-width:100%}
+#table .top{background:var(--c);filter:brightness(1.3)}
+#table .side{background:linear-gradient(var(--c) 0 3px,#efe6d2 3px calc(100% - 3px),var(--c) calc(100% - 3px));filter:brightness(.85)}
+#table .bk:hover,#table .bk[aria-pressed=true]{transform:translateX(12px)}
+.tabletop{width:100%;height:30px;background:linear-gradient(#c08a57 0 16px,#8a5a35 16px);border-radius:6px;box-shadow:0 8px 10px rgba(0,0,0,.25)}
+.legs{width:86%;height:56px;display:flex;justify-content:space-between}
+.legs i{width:16px;background:linear-gradient(90deg,#8a5a35,#5e3b22);border-radius:0 0 4px 4px}
+.shelfempty{align-self:center;margin:auto;color:#f1dfc8;font-size:.9rem;text-align:center}
+#bookinfo{margin:14px 0}
+</style>
+
 <div class="wrap">
 <header><h1>Mon carnet</h1><div id="status" role="status">Chargement de tes données…</div></header>
 <nav id="nav"></nav>
@@ -115,7 +143,7 @@ button.small{font-size:.85rem;padding:4px 10px}
   <div id="citylist"></div>
 </section>
 
-<section id="lecture" hidden><h2>Lecture</h2><form class="card" id="f-livres"></form><div class="stats" id="s-livres"></div><div class="chips" id="c-livres"></div><div class="list" id="l-livres"></div></section>
+<section id="lecture" hidden><h2>Lecture</h2><div id="biblio"><h3>Mes livres lus</h3><div id="shelf"></div><h3>Envie de lire</h3><div id="table"></div></div><div id="bookinfo"></div><form class="card" id="f-livres"></form><div class="stats" id="s-livres"></div><div class="chips" id="c-livres"></div><div class="list" id="l-livres"></div></section>
 
 <section id="candy" hidden>
   <h2>Candy Crush</h2>
@@ -334,8 +362,28 @@ function renderVilles(){
   all.forEach(v=>m[norm(v.ville)]??=v.ville);
   $('#villes').innerHTML=Object.values(m).map(v=>`<option value="${esc(v)}">`).join('');
 }
+let picked=null;
+const COVERS=['#8c2f39','#1f4e79','#2f6b4f','#7a4b94','#a05a1c','#24555a','#5b3a29','#35408e'];
+const hash=t=>[...t].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
+const book=(v,w,h)=>`<button type="button" class="bk" data-book="${esc(v.id)}" aria-pressed="${v.id===picked}" aria-label="${esc(v.nom)}" title="${esc(v.nom)}" style="--w:${w}px;--h:${h}px;--c:${COVERS[hash(v.nom)%COVERS.length]}"><span class="face"><span>${esc(v.nom)}</span></span><i class="top"></i><i class="side"></i></button>`;
+function renderBiblio(all){
+  const lus=all.filter(v=>v.statut==='Lu').reverse(), envie=all.filter(v=>v.statut!=='Lu').reverse();
+  const max=Math.max(200,$('#shelf').clientWidth-44), rows=[[]]; let used=0;
+  lus.forEach(v=>{
+    const k=hash(v.nom+v.auteur), w=26+k%15, h=112+(k>>4)%34;
+    if(used+w+2>max){rows.push([]);used=0}
+    rows[rows.length-1].push(book(v,w,h)); used+=w+2;
+  });
+  while(rows.length<3) rows.push([]);
+  $('#shelf').innerHTML=rows.map((r,i)=>`<div class="shelfrow">${r.join('')||(i===0?'<p class="shelfempty">L’étagère se remplira avec tes livres lus.</p>':'')}</div><div class="plank"></div>`).join('');
+  const piles=[]; for(let i=0;i<envie.length;i+=7) piles.push(envie.slice(i,i+7));
+  $('#table').innerHTML=`<div class="piles">${piles.map(p=>`<div class="pile">${p.map(v=>{const k=hash(v.nom+v.auteur);return book(v,132+k%34,24+(k>>5)%10)}).join('')}</div>`).join('')||'<p class="meta">Aucun livre en attente.</p>'}</div><div class="tabletop"></div><div class="legs"><i></i><i></i></div>`;
+  const v=all.find(x=>x.id===picked);
+  $('#bookinfo').innerHTML=v?card(`<strong>${esc(v.nom)}</strong>${tag(v.statut)}<div class="meta">${esc([v.auteur,v.edition,note('Note',v.note)].filter(Boolean).join(' · '))}</div>${rem(v)}`,btns('livres',v.id,v.statut!=='Lu'?`<button type="button" class="small" data-read="${esc(v.id)}">Je l'ai lu</button>`:'')):(all.length?'<p class="meta">Touche un livre pour voir sa fiche.</p>':'');
+}
 function renderLivres(){
   const all=items('livres'), f=filters.livres, l=all.filter(v=>f==='Tous'||v.statut===f);
+  renderBiblio(all);
   $('#s-livres').innerHTML=stat(all.filter(v=>v.statut==='Lu').length,'livres lus')+stat(all.filter(v=>v.statut!=='Lu').length,'envies de lecture');
   chips('#c-livres',['Tous','Lu','Envie de lire'],f,'flivres');
   $('#l-livres').innerHTML=l.map(v=>card(`<strong>${esc(v.nom)}</strong>${tag(v.statut)}<div class="meta">${esc([v.auteur,v.edition,note('Note',v.note)].filter(Boolean).join(' · '))}</div>${rem(v)}`,btns('livres',v.id,v.statut!=='Lu'?`<button type="button" class="small" data-read="${esc(v.id)}">Je l'ai lu</button>`:''))).join('')||empty('Aucun livre ici pour le moment.');
@@ -473,6 +521,7 @@ document.addEventListener('click',e=>{
   else if(d.flivres){filters.livres=d.flivres; renderLivres()}
   else if(d.fmaillots){filters.maillots=d.fmaillots; renderMaillots()}
   else if(d.ffilms){filters.films=d.ffilms; renderFilms()}
+  else if(d.book){picked=d.book; renderLivres()}
   else if(d.win){win=d.win; renderCandy()}
   else if(d.read){put('livres',d.read,{...data.livres[d.read],statut:'Lu'}); startEdit('livres',d.read)}
   else if(d.seen){const v=data.films[d.seen]; put('films',d.seen,{...v,vu:!v.vu})}
@@ -496,7 +545,7 @@ $('#f-candy').onsubmit=e=>{
 };
 $('#cc-target').oninput=renderCandy;
 addEventListener('hashchange',show);
-addEventListener('resize',()=>{if(tab==='candy')renderCandy()});
+addEventListener('resize',()=>{if(tab==='candy')renderCandy();if(tab==='lecture')renderLivres()});
 
 $('#sp-date').value=$('#cc-date').value=iso(new Date());
 $$('[data-need]').forEach(b=>b.disabled=true);
