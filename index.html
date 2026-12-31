@@ -108,6 +108,27 @@ button.small{font-size:.85rem;padding:4px 10px}
 #bookinfo{margin:14px 0}
 </style>
 
+<style>
+.wardrobe{background:#4a3020;border:10px solid #8a5a35;border-radius:10px 10px 4px 4px;box-shadow:inset 0 0 30px rgba(0,0,0,.55),0 8px 18px rgba(0,0,0,.25);display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));row-gap:14px;padding:14px 0;min-height:180px;cursor:pointer}
+.hg{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 4px;border:0;border-radius:0;background:none;color:#f6ead8;min-width:0}
+.hg::before{content:"";position:absolute;left:0;right:0;top:5px;height:5px;background:linear-gradient(#f2f2f2,#8d8d8d)}
+.hg .hook{position:relative;width:100%;height:30px}
+.hg .art{width:100%;max-width:92px;aspect-ratio:1;display:flex;justify-content:center}
+.art svg{width:100%;height:100%;filter:drop-shadow(0 4px 4px rgba(0,0,0,.4))}
+.art img{width:100%;height:100%;object-fit:cover;border-radius:8px}
+.hg b,.hg small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.75rem}
+.hg small{opacity:.75;font-weight:400}
+.wardrobe p{grid-column:1/-1;align-self:center;text-align:center;margin:0;color:#f1dfc8}
+#viewer{width:min(440px,calc(100vw - 24px));padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink)}
+#viewer::backdrop{background:rgba(8,10,16,.75)}
+.vbar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.slide{flex:0 0 100%;min-width:0;scroll-snap-align:center;text-align:center;padding:10px 4px;overflow-wrap:anywhere}
+.slide .art{height:min(320px,48vh);display:flex;justify-content:center;margin-bottom:8px}
+.slide .art img{object-fit:contain}
+.slide .actions{justify-content:center;margin-top:8px}
+</style>
+
 <div class="wrap">
 <header><h1>Mon carnet</h1><div id="status" role="status">Chargement de tes données…</div></header>
 <nav id="nav"></nav>
@@ -165,7 +186,8 @@ button.small{font-size:.85rem;padding:4px 10px}
 
 <section id="stades" hidden><h2>Stades de foot</h2><form class="card" id="f-stades"></form><div class="stats" id="s-stades"></div><div class="list" id="l-stades"></div></section>
 
-<section id="maillots" hidden><h2>Maillots de foot</h2><form class="card" id="f-maillots"></form><div class="stats" id="s-maillots"></div><div class="chips" id="c-maillots"></div><div class="gallery" id="l-maillots"></div></section>
+<section id="maillots" hidden><h2>Maillots de foot</h2><form class="card" id="f-maillots"></form><div class="stats" id="s-maillots"></div><div class="chips" id="c-maillots"></div><div id="l-maillots"></div></section>
+<dialog id="viewer" aria-label="Maillots en grand"><div class="vbar"><span id="vcount"></span><button type="button" class="small" data-vclose>Fermer</button></div><div id="slides"></div><div class="vbar"><button type="button" data-vmove="-1" aria-label="Maillot précédent">‹ Précédent</button><button type="button" data-vmove="1" aria-label="Maillot suivant">Suivant ›</button></div></dialog>
 
 <section id="films" hidden><h2>Films à voir</h2><form class="card" id="f-films"></form><div class="chips" id="c-films" style="margin-top:14px"></div><div class="list" id="l-films"></div></section>
 
@@ -252,7 +274,7 @@ const SCHEMAS={
   activites:{add:"Ajouter l'activité",fields:[['nom','Activité',{req:1}],['ville','Ville',{req:1,list:'villes'}],['prix','Prix (€, 0 = gratuit)',{type:'number',min:0,step:0.01}],['rem','Remarques',{area:1}]]},
   livres:{add:'Ajouter le livre',fields:[['nom','Titre',{req:1}],['auteur','Auteur'],['edition','Édition'],['statut','Statut',{opts:['Lu','Envie de lire']}],['note','Ma note /10',stars],['rem','Remarques',{area:1}]]},
   stades:{add:'Ajouter la visite',fields:[['nom','Stade',{req:1}],['pays','Pays'],['ville','Ville'],['club','Club résident'],['match','Match vu',{ph:'PSG - OM (2-1)'}],['date','Date',{type:'date'}],['nMatch','Note du match /10',stars],['nStade','Note du stade /10',stars],['nAmb',"Note de l'ambiance /10",stars],['rem','Remarques',{area:1}]]},
-  maillots:{add:'Ajouter le maillot',fields:[['nom','Club ou sélection',{req:1}],['pays','Pays / catégorie'],['annee','Année / saison',{ph:'2025-26'}],['type','Type',{opts:['','Domicile','Extérieur','Autre']}]]},
+  maillots:{add:'Ajouter le maillot',fields:[['nom','Club ou sélection',{req:1}],['couleur','Couleur du maillot',{opts:['','Rouge','Bordeaux','Orange','Jaune','Vert','Bleu ciel','Bleu','Bleu marine','Violet','Rose','Blanc','Gris','Noir']}],['pays','Pays / catégorie'],['annee','Année / saison',{ph:'2025-26'}],['type','Type',{opts:['','Domicile','Extérieur','Autre']}]]},
   films:{add:'Ajouter le film',fields:[['nom','Titre',{req:1}],['rem','Remarques (qui l\'a conseillé, où le voir…)',{area:1}]]},
   essayer:{add:'Ajouter à la liste',fields:[['nom','Nom',{req:1}],['ville','Ville',{list:'villes'}],['cat','Catégorie',{opts:['',...CATS]}],['rem','Remarques',{area:1}]]}
 };
@@ -402,8 +424,30 @@ function renderMaillots(){
   const count=t=>all.filter(v=>v.type===t).length;
   $('#s-maillots').innerHTML=stat(all.length,'maillots au total')+stat(count('Domicile'),'domicile')+stat(count('Extérieur'),'extérieur')+stat(count('Autre'),'autres');
   chips('#c-maillots',['Tous','Domicile','Extérieur','Autre'],f,'fmaillots');
-  const src=p=>p.startsWith('data:image/')?p:'/_blob/'+encodeURIComponent(p);
-  $('#l-maillots').innerHTML=byCountry(l,v=>`<div class="card shirt"><div class="ph">${v.photo?`<img src="${esc(src(v.photo))}" alt="Maillot ${esc(v.nom)}">`:'Pas de photo'}</div><strong>${esc(v.nom)}</strong><div class="meta">${esc([v.annee,v.type].filter(Boolean).join(' · '))}</div>${btns('maillots',v.id)}</div>`)||empty('Aucun maillot ici pour le moment.');
+  const g=new Map(); l.forEach(v=>{const k=v.pays||''; if(!g.has(k))g.set(k,[]); g.get(k).push(v)});
+  shown=[...g.values()].flat();
+  $('#l-maillots').innerHTML=`<div class="wardrobe">${shown.map((v,i)=>`<button type="button" class="hg" data-open="${i}" aria-label="${esc([v.nom,v.annee,v.type].filter(Boolean).join(' '))}"><svg class="hook" viewBox="0 0 80 30" aria-hidden="true"><path d="M40 20V14c7-1 7-10 0-10q-5 0-5 5M40 19L14 30M40 19l26 11" fill="none" stroke="#d9d9d9" stroke-width="2.5" stroke-linecap="round"/></svg><span class="art">${art(v)}</span><b>${esc(v.nom)}</b><small>${esc(v.annee||v.pays||'')||'&nbsp;'}</small></button>`).join('')||'<p>Aucun maillot ici pour le moment.</p>'}</div>`;
+  if($('#viewer').open) fillViewer();
+}
+let shown=[], vhtml='';
+const JERSEY={Rouge:'#d32f2f',Bordeaux:'#7b1f35',Orange:'#ef7d1a',Jaune:'#f4d03f',Vert:'#1f8a4c','Bleu ciel':'#7ec8ee',Bleu:'#1f5fbf','Bleu marine':'#16264d',Violet:'#6c3fa0',Rose:'#ee7fb0',Blanc:'#f7f7f7',Gris:'#8d939c',Noir:'#17181c'};
+function art(v){
+  if(v.photo){const p=v.photo.startsWith('data:image/')?v.photo:'/_blob/'+encodeURIComponent(v.photo);return `<img src="${esc(p)}" alt="Maillot ${esc(v.nom)}" loading="lazy">`}
+  const c=JERSEY[v.couleur];
+  return `<svg viewBox="0 0 100 100" role="img" aria-label="Maillot ${esc(v.couleur||'sans couleur définie')}"><path d="M34 8L10 18 2 40l18 8 6-9v53h48V39l6 9 18-8-8-22-24-10c-3 7-9 10-16 10S37 15 34 8z" fill="${c||'#c3c7cf'}" stroke="${c?'rgba(0,0,0,.35)':'#6b7280'}" stroke-width="1.5" ${c?'':'stroke-dasharray="4 3"'} stroke-linejoin="round"/><path d="M34 8c3 7 9 10 16 10S63 15 66 8" fill="none" stroke="rgba(128,128,128,.7)" stroke-width="4"/></svg>`;
+}
+const slideIndex=()=>{const e=$('#slides');return Math.round(e.scrollLeft/(e.clientWidth||1))};
+function count(){$('#vcount').textContent=`${Math.min(slideIndex()+1,shown.length)} / ${shown.length}`}
+function goSlide(i,smooth){const e=$('#slides');e.scrollTo({left:Math.max(0,Math.min(i,shown.length-1))*e.clientWidth,behavior:smooth?'smooth':'auto'})}
+function fillViewer(){
+  if(!shown.length){$('#viewer').close();return}
+  const h=shown.map(v=>`<div class="slide"><div class="art">${art(v)}</div><h3 style="margin:0">${esc(v.nom)}</h3><div class="meta">${esc([v.pays,v.annee,v.type,v.couleur].filter(Boolean).join(' · '))||'&nbsp;'}</div>${btns('maillots',v.id)}</div>`).join('');
+  if(h!==vhtml){const i=slideIndex();vhtml=h;$('#slides').innerHTML=h;goSlide(i)}
+  count();
+}
+function openViewer(i){
+  if(!shown.length)return;
+  $('#viewer').showModal(); vhtml=''; fillViewer(); goSlide(i); count();
 }
 function renderFilms(){
   const f=filters.films, l=items('films').filter(v=>!!v.vu===(f==='Vus'));
@@ -512,7 +556,7 @@ document.addEventListener('click',e=>{
     if(editing[d.del]===d.id) stopEdit(d.del);
     del(d.del,d.id).then(()=>{if(photo&&assets)assets.delete(photo).catch(()=>{})},()=>{});
   }
-  else if(d.edit) startEdit(d.edit,d.id);
+  else if(d.edit){$('#viewer').close(); startEdit(d.edit,d.id)}
   else if(d.cancel) stopEdit(d.cancel);
   else if(d.add){$('#sp-push').value=(+$('#sp-push').value||0)+ +d.add; sportDirty=true}
   else if(d.day){$('#sp-date').value=d.day; fillSport(); renderSport()}
@@ -522,6 +566,9 @@ document.addEventListener('click',e=>{
   else if(d.fmaillots){filters.maillots=d.fmaillots; renderMaillots()}
   else if(d.ffilms){filters.films=d.ffilms; renderFilms()}
   else if(d.book){picked=d.book; renderLivres()}
+  else if(d.open){openViewer(+d.open)}
+  else if(d.vmove){goSlide(slideIndex()+ +d.vmove,true)}
+  else if('vclose' in d){$('#viewer').close()}
   else if(d.win){win=d.win; renderCandy()}
   else if(d.read){put('livres',d.read,{...data.livres[d.read],statut:'Lu'}); startEdit('livres',d.read)}
   else if(d.seen){const v=data.films[d.seen]; put('films',d.seen,{...v,vu:!v.vu})}
@@ -531,6 +578,10 @@ document.addEventListener('click',e=>{
     city=norm(v.ville)||'?'; status(`« ${v.nom} » est maintenant dans ton guide.`);
   }
 });
+document.addEventListener('click',e=>{if(e.target.classList.contains('wardrobe'))openViewer(0)});
+$('#slides').addEventListener('scroll',count);
+$('#viewer').addEventListener('keydown',e=>{const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();goSlide(slideIndex()+k,true)}});
+addEventListener('hashchange',()=>$('#viewer').close());
 $('#prev').onclick=()=>{month.setMonth(month.getMonth()-1);renderSport()};
 $('#next').onclick=()=>{month.setMonth(month.getMonth()+1);renderSport()};
 $('#sp-date').onchange=()=>{const d=$('#sp-date').value;if(d){month=new Date(d+'T12:00:00');month.setDate(1)}fillSport();renderSport()};
