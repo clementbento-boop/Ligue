@@ -270,8 +270,8 @@ function enable(){$$('[data-need]').forEach(b=>b.disabled=!ready[b.dataset.need]
 /* ---------- Formulaires des listes ---------- */
 const stars={type:'number',min:0,max:10,step:0.5};
 const SCHEMAS={
-  resto:{add:'Ajouter le resto',fields:[['nom','Nom',{req:1}],['ville','Ville',{req:1,list:'villes'}],['cat','Catégorie',{opts:[...CATS,'']}],['rem','Remarques',{area:1}]]},
-  activites:{add:"Ajouter l'activité",fields:[['nom','Activité',{req:1}],['ville','Ville',{req:1,list:'villes'}],['prix','Prix (€, 0 = gratuit)',{type:'number',min:0,step:0.01}],['rem','Remarques',{area:1}]]},
+  resto:{add:'Ajouter le resto',fields:[['nom','Nom',{req:1}],['ville','Ville',{req:1,list:'villes'}],['adresse','Adresse',{ph:'12 rue…'}],['cat','Catégorie',{opts:[...CATS,'']}],['rem','Remarques',{area:1}]]},
+  activites:{add:"Ajouter l'activité",fields:[['nom','Activité',{req:1}],['ville','Ville',{req:1,list:'villes'}],['adresse','Adresse',{ph:'12 rue…'}],['prix','Prix (€, 0 = gratuit)',{type:'number',min:0,step:0.01}],['rem','Remarques',{area:1}]]},
   livres:{add:'Ajouter le livre',fields:[['nom','Titre',{req:1}],['auteur','Auteur'],['edition','Édition'],['statut','Statut',{opts:['Lu','Envie de lire']}],['note','Ma note /10',stars],['rem','Remarques',{area:1}]]},
   stades:{add:'Ajouter la visite',fields:[['nom','Stade',{req:1}],['pays','Pays'],['ville','Ville'],['club','Club résident'],['match','Match vu',{ph:'PSG - OM (2-1)'}],['date','Date',{type:'date'}],['nMatch','Note du match /10',stars],['nStade','Note du stade /10',stars],['nAmb',"Note de l'ambiance /10",stars],['rem','Remarques',{area:1}]]},
   maillots:{add:'Ajouter le maillot',fields:[['nom','Club ou sélection',{req:1}],['couleur','Couleur du maillot',{opts:['','Rouge','Bordeaux','Orange','Jaune','Vert','Bleu ciel','Bleu','Bleu marine','Violet','Rose','Blanc','Gris','Noir']}],['pays','Pays / catégorie'],['annee','Année / saison',{ph:'2025-26'}],['type','Type',{opts:['','Domicile','Extérieur','Autre']}]]},
@@ -331,6 +331,7 @@ function stopEdit(col){
 /* ---------- Affichage ---------- */
 const btns=(col,id,extra='')=>`<div class="actions">${extra}<button type="button" class="small" data-edit="${col}" data-id="${esc(id)}">Modifier</button><button type="button" class="small" data-del="${col}" data-id="${esc(id)}">Supprimer</button></div>`;
 const tag=t=>t?`<span class="tag">${esc(t)}</span>`:'';
+const addr=v=>v.adresse?`<div class="meta"><a style="color:var(--accent)" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent([v.nom,v.adresse,v.ville].filter(Boolean).join(', '))}">${esc(v.adresse)}</a></div>`:'';
 const rem=v=>v.rem?`<p>${esc(v.rem)}</p>`:'';
 const note=(l,n)=>n!==''&&n!=null?`${l} ${esc(String(n).replace('.',','))}/10`:'';
 const empty=t=>`<div class="empty">${t}</div>`;
@@ -373,10 +374,10 @@ function renderGuide(){
   let h='';
   [...CATS,''].forEach(c=>{
     const l=R.filter(v=>ck(v)===city&&(v.cat||'')===c);
-    if(l.length) h+=`<h3>${c||'Catégorie à préciser'}</h3><div class="list">`+l.map(v=>card(`<strong>${esc(v.nom)}</strong>${rem(v)}`,btns('resto',v.id))).join('')+'</div>';
+    if(l.length) h+=`<h3>${c||'Catégorie à préciser'}</h3><div class="list">`+l.map(v=>card(`<strong>${esc(v.nom)}</strong>${addr(v)}${rem(v)}`,btns('resto',v.id))).join('')+'</div>';
   });
   const l=A.filter(v=>ck(v)===city);
-  if(l.length) h+='<h3>Activités</h3><div class="list">'+l.map(v=>card(`<strong>${esc(v.nom)}</strong>${v.prix!==''&&v.prix!=null?tag(+v.prix===0?'Gratuit':nf(+v.prix,2)+' €'):''}${rem(v)}`,btns('activites',v.id))).join('')+'</div>';
+  if(l.length) h+='<h3>Activités</h3><div class="list">'+l.map(v=>card(`<strong>${esc(v.nom)}</strong>${v.prix!==''&&v.prix!=null?tag(+v.prix===0?'Gratuit':nf(+v.prix,2)+' €'):''}${addr(v)}${rem(v)}`,btns('activites',v.id))).join('')+'</div>';
   $('#citylist').innerHTML=h;
 }
 function renderVilles(){
